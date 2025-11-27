@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ProdTrack Pro App</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom styles for animations */
+        @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+        .fade-in { animation: fade-in 0.3s ease-out; }
+        
+        @keyframes slide-in-from-bottom-4 {
+          from { transform: translateY(1rem); opacity: 0; }
+          to { transform: translateY(0); opacity: 1; }
+        }
+        .slide-in-from-bottom-4 { animation: slide-in-from-bottom-4 0.5s ease-out; }
+        
+        @keyframes slide-in-from-right-8 {
+          from { transform: translateX(2rem); opacity: 0; }
+          to { transform: translateX(0); opacity: 1; }
+        }
+        .slide-in-from-right-8 { animation: slide-in-from-right-8 0.5s ease-out; }
+
+        @keyframes zoom-in-95 {
+          from { transform: scale(0.95); opacity: 0; }
+          to { transform: scale(1); opacity: 1; }
+        }
+        .zoom-in-95 { animation: zoom-in-95 0.3s ease-out; }
+
+        /* Ensure smooth transitions are applied by default */
+        .transition-all { transition-property: all; transition-duration: 300ms; transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }
+    </style>
+</head>
+<body>
+    <!-- The main element where the React component will be rendered -->
+    <div id="root"></div>
+
+    <!-- 1. Load React and ReactDOM Libraries (Global Variables: React, ReactDOM) -->
+    <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+    
+    <!-- 2. Load Babel for JSX and modern JS support -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- 3. Production App Logic and Rendering (Merged into a single block) -->
+    <script type="text/babel">
+      // Get React hooks from the global React object
+      const { useState, useEffect, useMemo } = React;
+      
+      // --- Constants & Config ---
+      const DEFAULT_MACHINES = ['M-101 (Lathe)', 'M-102 (CNC)', 'M-205 (Press)', 'M-300 (Assembly)'];
+      const SHIFTS = ['Morning (06:00 - 14:00)', 'Afternoon (14:00 - 22:00)', 'Night (22:00 - 06:00)'];
+      const DEFAULT_OPERATORS = ['John Doe', 'Sarah Smith', 'Mike Ross', 'Emily Chen'];
+
+      const THEME = {
+        primary: 'bg-slate-900', // Deep Blue
+        primaryText: 'text-slate-900',
+        accent: 'bg-orange-500', // Orange
+        accentHover: 'hover:bg-orange-600',
+        accentText: 'text-orange-600',
+        bg: 'bg-slate-50',
+        card: 'bg-white',
+        border: 'border-slate-200'
+      };
+
+      // --- Custom SVG Icons (Replacement for lucide-react) ---
+      const LucideFactory = (props) => (
+          <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V2l7-5V2h-5L8 7v14l-7-5v14l-7-5V8l7 5V2l7 5V2"/></svg>
+      );
+      const LucideSearch = (props) => (
+          <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+      );
+      const LucidePlus = (props) => (
+          <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+      );
+      const LucideSettings = (props) => (
+          <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.47a2 2 0 0 1-1 1.73l-.43.21a2 2 0 0 1-2.73-.73l-.43-.43a2 2 0 0 0-2.43-.5l-.54.14a2 2 0 0 0-1.07 1.96l.14.54a2 2 0 0 0-.5 2.43l-.43.43a2 2 0 0 0 .73 2.73l.21.43a2 2 0 0 1 1.74 1l.46.43a2 2 0 0 1 .73 2.73l-.43.43a2 2 0 0 0-.5 2.43l.14.54a2 2 0 0 0 1.96 1.07l.54-.14a2 2 0 0 0 2.43.5l.43.43a2 2 0 0 0 2.73.73l.43-.21a2 2 0 0 1 1-1.74l.46-.43a2 2 0 0 1 2.73-.73l.43.21a2 2 0 0 0 1 1.74l.46.43a2 2 0 0 0 2.73-.73l.43-.21a2 2 0 0 1 1-1.74l.46-.43a2 2 0 0 1 .73-2.73l-.21-.43a2 2 0 0 1-1.74-1l-.46-.43a2 2 0 0 1-.73-2.73l.43-.43a2 2 0 0 0 .5-2.43l-.14-.54a2 2 0 0 0-1.96-1.07l-.54.14a2 2 0 0 0-2.43-.5l-.43-.43a2 2 0 0 1-.73-2.73l.21-.43a2 2 0 0 0 1.74-1l.46-.43a2 2 0 0 0 .73-2.73l-.43-.21a2 2 0 0 1-1-1.74l-.46-.43a2 2 0 0 0-2.73-.73l-.43.21a2 2 0 0 1-1.74 1l-.46.43z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+      );
+      const LucideTrash2 = (props) => (
+          <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18"></path><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
+      );
+      const LucideArrowLeft = (props) => (
+          <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+      );
+      const LucideSave = (props) => (
+          <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
+      );
+      const LucideDownload = (props) => (
+          <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+      );
+      const LucideDatabase = (props) => (
+          <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path><path d="M21 12v3c0 1.66-4 3-9 3s-9-1.34-9-3v-3"></path><path d="M21 15v3c0 1.66-4 3-9 3s-9-1.34-9-3v-3"></path></svg>
+      );
+      const LucideClock = (props) => (
+          <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+      );
+      const LucideAlertTriangle = (props) => (
+          <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+      );
+      const LucideCheckCircle = (props) => (
+          <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+      );
+
+      // Map SVG components to usable names
+      const Factory = LucideFactory;
+      const Search = LucideSearch;
+      const Plus = LucidePlus;
+      const Settings = LucideSettings;
+      const Trash2 = LucideTrash2;
+      const ArrowLeft = LucideArrowLeft;
+      const Save = LucideSave;
+      const Download = LucideDownload;
+      const Database = LucideDatabase;
+      const Clock = LucideClock;
+      const AlertTriangle = LucideAlertTriangle;
+      const CheckCircle = LucideCheckCircle;
+
+
+      const App = () => {
+        // --- State ---
+        const [view, setView] = useState('home'); // 'home', 'add', 'search', 'settings'
+        const [records, setRecords] = useState([]);
+        const [searchTerm, setSearchTerm] = useState('');
+        const [notification, setNotification] = useState(null);
+
+        // Config State (Dynamic Lists)
+        const [machines, setMachines] = useState(() => {
+          const saved = localStorage.getItem('productApp_machines');
+          return saved ? JSON.parse(saved) : DEFAULT_MACHINES;
+        });
+        
+        const [operators, setOperators] = useState(() => {
+          const saved = localStorage.getItem('productApp_operators');
+          return saved ? JSON.parse(saved) : DEFAULT_OPERATORS;
+        });
+
+        // Settings Input State
+        const [newMachine, setNewMachine] = useState('');
+        const [newOperator, setNewOperator] = useState('');
+
+        // Form State
+        const initialFormState = {
+          productName: '',
+          batchNumber: '',
+          machine: '', // Will default in effect
+          shift: SHIFTS[0],
+          operator: '', // Will default in effect
+          status: 'Ongoing', // Ongoing | Scrapped
+          cycleLoad: 0,
+          cycleProcess: 0,
+          cycleUnload: 0,
+          maintDate: '',
+          maintNotes: ''
+        };
+        const [formData, setFormData] = useState(initialFormState);
+
+        // --- Effects ---
+        useEffect(() => {
+          const saved = localStorage.getItem('productApp_data');
+          if (saved) {
+            setRecords(JSON.parse(saved));
+          }
+        }, []);
+
+        useEffect(() => {
+          localStorage.setItem('productApp_data', JSON.stringify(records));
+        }, [records]);
+
+        // Save Configs Effect
+        useEffect(() => { localStorage.setItem('productApp_machines', JSON.stringify(machines)); }, [machines]);
+        useEffect(() => { localStorage.setItem('productApp_operators', JSON.stringify(operators)); }, [operators]);
+
+        // Set defaults for form when lists change or form is reset
+        useEffect(() => {
+          if (!formData.machine && machines.length > 0) {
+            setFormData(prev => ({ ...prev, machine: machines[0] }));
+          }
+          if (!formData.operator && operators.length > 0) {
+            setFormData(prev => ({ ...prev, operator: operators[0] }));
+          }
+        }, [machines, operators, formData.machine, formData.operator]);
+
+        // --- Handlers ---
+        const showNotify = (msg, type = 'success') => {
+          setNotification({ msg, type });
+          setTimeout(() => setNotification(null), 3000);
+        };
+
+        const handleSubmit = (e) => {
+          e.preventDefault();
+          const totalCycle = Number(formData.cycleLoad) + Number(formData.cycleProcess) + Number(formData.cycleUnload);
+          
+          const newRecord = {
+            id: crypto.randomUUID(),
+            timestamp: new Date().toISOString(),
+            totalCycle,
+            ...formData
+          };
+
+          setRecords([newRecord, ...records]);
+          setFormData({
+            ...initialFormState,
+            machine: machines[0] || '',
+            operator: operators[0] || ''
+          });
+          showNotify('Record successfully uploaded!');
+          setView('search'); // Auto redirect to list
+        };
+
+        // Settings Handlers
+        const handleAddMachine = (e) => {
+          e.preventDefault();
+          if (newMachine && !machines.includes(newMachine)) {
+            setMachines([...machines, newMachine]);
+            setNewMachine('');
+            showNotify('Machine added successfully');
+          }
+        };
+
+        const handleAddOperator = (e) => {
+          e.preventDefault();
+          if (newOperator && !operators.includes(newOperator)) {
+            setOperators([...operators, newOperator]);
+            setNewOperator('');
+            showNotify('Operator added successfully');
+          }
+        };
+
+        const removeMachine = (name) => {
+          if (machines.length <= 1) return showNotify('Must have at least one machine', 'error');
+          setMachines(machines.filter(m => m !== name));
+        };
+        
+        const removeOperator = (name) => {
+          if (operators.length <= 1) return showNotify('Must have at least one operator', 'error');
+          setOperators(operators.filter(o => o !== name));
+        };
+
+        const handleDelete = (id) => {
+          // NOTE: Using window.confirm as a temporary replacement for a custom modal, 
+          // as custom modals are necessary in IFRAME environments where native alerts are blocked.
+          if (window.confirm('Are you sure you want to delete this record?')) {
+            setRecords(records.filter(r => r.id !== id));
+            showNotify('Record deleted.', 'error');
+          }
+        };
+
+        const handleExport = () => {
+          if (records.length === 0) return showNotify('No data to export', 'error');
+          
+          const headers = ['Product Name', 'Batch', 'Status', 'Machine', 'Shift', 'Operator', 'Total Cycle (s)', 'Maint. Date', 'Maint. Notes'];
+          const csvContent = [
+            headers.join(','),
+            ...records.map(r => [
+              r.productName, r.batchNumber, r.status, r.machine, r.shift, r.operator, r.totalCycle, r.maintDate, r.maintNotes
+            ].map(f => `"${f}"`).join(','))
+          ].join('\n');
+
+          const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          link.href = url;
+          link.setAttribute('download', `production_data_${new Date().toISOString().slice(0,10)}.csv`);
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          showNotify('Data exported as CSV!');
+        };
+
+        // --- Computed ---
+        const filteredRecords = useMemo(() => {
+          return records.filter(r => 
+            r.productName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+            r.batchNumber.toLowerCase().includes(searchTerm.toLowerCase())
+          );
+        }, [records, searchTerm]);
+
+        // --- Render Helpers ---
+        const StatusBadge = ({ status }) => (
+          <span className={`px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wide ${
+            status === 'Ongoing' 
+              ? 'bg-blue-100 text-blue-800 border border-blue-200' 
+              : 'bg-red-100 text-red-800 border border-red-200'
+          }`}>
+            {status}
+          </span>
+        );
+
+        const CycleChart = ({ load, process, unload }) => {
+          const total = Number(load) + Number(process) + Number(unload);
+          if (total === 0) return null;
+          return (
+            <div className="w-full mt-2">
+              <div className="flex justify-between text-xs text-slate-500 mb-1">
+                <span>Cycle Breakdown</span>
+                <span>{total}s Total</span>
+              </div>
+              <div className="h-2 w-full flex rounded-full overflow-hidden bg-slate-100">
+                <div style={{ width: `${(load/total)*100}%` }} className="bg-blue-400" title={`Load: ${load}s`}></div>
+                <div style={{ width: `${(process/total)*100}%` }} className="bg-orange-500" title={`Process: ${process}s`}></div>
+                <div style={{ width: `${(unload/total)*100}%` }} className="bg-slate-400" title={`Unload: ${unload}s`}></div>
+              </div>
+            </div>
+          );
+        };
+
+        return (
+          <div className={`min-h-screen ${THEME.bg} font-sans text-slate-700 selection:bg-orange-200`}>
+            
+            {/* Navbar */}
+            <nav className={`${THEME.primary} text-white shadow-lg sticky top-0 z-50`}>
+              <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
+                <div className="flex items-center gap-2 cursor-pointer" onClick={() => setView('home')}>
+                  <Factory className="h-6 w-6 text-orange-500" />
+                  <h1 className="font-bold text-xl tracking-tight">Prod<span className="text-orange-500">Track</span> Pro</h1>
+                </div>
+                <div className="flex items-center gap-4">
+                  {view !== 'home' && (
+                    <button onClick={() => setView('home')} className="text-sm opacity-80 hover:opacity-100 hover:text-orange-400 transition-colors flex items-center gap-1">
+                      <ArrowLeft size={16} /> Dashboard
+                    </button>
+                  )}
+                  <button 
+                    onClick={() => setView('settings')} 
+                    className={`p-2 rounded-full transition-colors ${view === 'settings' ? 'bg-orange-500 text-white' : 'hover:bg-slate-800 text-slate-300'}`}
+                    title="Settings"
+                  >
+                    <Settings size={20} />
+                  </button>
+                </div>
+              </div>
+            </nav>
+
+            {/* Main Content */}
+            <main className="max-w-6xl mx-auto px-4 py-8">
+              
+              {/* VIEW: HOME DASHBOARD */}
+              {view === 'home' && (
+                <div className="flex flex-col items-center justify-center min-h-[60vh] animate-in fade-in slide-in-from-bottom-4 duration-500">
+                  <h2 className="text-3xl font-bold text-slate-800 mb-2">Welcome Back</h2>
+                  <p className="text-slate-500 mb-10 text-center max-w-md">Select an operation to begin managing your production cycles.</p>
+                  
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8 w-full max-w-4xl">
+                    {/* Card 1: Upload */}
+                    <button 
+                      onClick={() => setView('add')}
+                      className="group bg-white p-8 rounded-2xl shadow-sm border border-slate-200 hover:border-orange-500 hover:shadow-xl transition-all duration-300 text-left relative overflow-hidden"
+                    >
+                      <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
+                        <Plus size={100} className="text-orange-500" />
+                      </div>
+                      <div className="bg-orange-100 w-14 h-14 rounded-xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
+                        <Plus className="text-orange-600" size={32} />
+                      </div>
+                      <h3 className="text-2xl font-bold text-slate-800 mb-2 group-hover:text-orange-600 transition-colors">Upload Entry</h3>
+                      <p className="text-slate-500">Add new production records, log cycle times, and update maintenance statuses.</p>
+                    </button>
+
+                    {/* Card 2: Search */}
+                    <button 
+                      onClick={() => setView('search')}
+                      className="group bg-white p-8 rounded-2xl shadow-sm border border-slate-200 hover:border-blue-600 hover:shadow-xl transition-all duration-300 text-left relative overflow-hidden"
+                    >
+                      <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
+                        <Search size={100} className="text-blue-600" />
+                      </div>
+                      <div className="bg-slate-100 w-14 h-14 rounded-xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
+                        <Search className="text-slate-700" size={32} />
+                      </div>
+                      <h3 className="text-2xl font-bold text-slate-800 mb-2 group-hover:text-blue-700 transition-colors">Search Database</h3>
+                      <p className="text-slate-500">Find existing products, analyze cycle times, and export reports to CSV.</p>
+                    </button>
+                  </div>
+                  
+                  <div className="mt-12 text-sm text-slate-400">
+                    Total Records stored locally: <span className="font-mono font-bold text-orange-500">{records.length}</span>
+                  </div>
+                </div>
+              )}
+
+              {/* VIEW: SETTINGS (New) */}
+              {view === 'settings' && (
+                <div className="max-w-4xl mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500">
+                  <h2 className="text-2xl font-bold text-slate-800 mb-6 flex items-center gap-2">
+                    <Settings className="text-orange-500" /> System Configuration
+                  </h2>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    {/* Machine Management */}
+                    <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                      <h3 className="font-bold text-lg mb-4 text-slate-700">Manage Machines</h3>
+                      <form onSubmit={handleAddMachine} className="flex gap-2 mb-4">
+                        <input 
+                          type="text" 
+                          placeholder="New machine name..." 
+                          className="flex-1 px-4 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-orange-500 outline-none"
+                          value={newMachine}
+                          onChange={e => setNewMachine(e.target.value)}
+                        />
+                        <button type="submit" className="bg-slate-900 text-white p-2 rounded-lg hover:bg-slate-800 flex items-center justify-center w-10"><Plus size={20}/></button>
+                      </form>
+                      <div className="space-y-2 max-h-60 overflow-y-auto pr-2">
+                        {machines.map(m => (
+                          <div key={m} className="flex justify-between items-center bg-slate-50 p-3 rounded-lg border border-slate-100 group hover:border-orange-200 transition-colors">
+                            <span className="text-sm font-medium">{m}</span>
+                            <button onClick={() => removeMachine(m)} className="text-slate-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-all"><Trash2 size={14}/></button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Operator Management */}
+                    <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                      <h3 className="font-bold text-lg mb-4 text-slate-700">Manage Operators</h3>
+                      <form onSubmit={handleAddOperator} className="flex gap-2 mb-4">
+                        <input 
+                          type="text" 
+                          placeholder="New operator name..." 
+                          className="flex-1 px-4 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-orange-500 outline-none"
+                          value={newOperator}
+                          onChange={e => setNewOperator(e.target.value)}
+                        />
+                        <button type="submit" className="bg-slate-900 text-white p-2 rounded-lg hover:bg-slate-800 flex items-center justify-center w-10"><Plus size={20}/></button>
+                      </form>
+                      <div className="space-y-2 max-h-60 overflow-y-auto pr-2">
+                        {operators.map(o => (
+                          <div key={o} className="flex justify-between items-center bg-slate-50 p-3 rounded-lg border border-slate-100 group hover:border-orange-200 transition-colors">
+                            <span className="text-sm font-medium">{o}</span>
+                            <button onClick={() => removeOperator(o)} className="text-slate-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-all"><Trash2 size={14}/></button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <div className="mt-8 flex justify-end">
+                    <button onClick={() => setView('home')} className="text-slate-500 hover:text-orange-500 text-sm font-semibold flex items-center gap-1">
+                      Return to Dashboard <ArrowLeft className="rotate-180" size={16} />
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* VIEW: ADD FORM */}
+              {view === 'add' && (
+                <div className="max-w-2xl mx-auto animate-in zoom-in-95 duration-300">
+                  <div className="bg-white rounded-2xl shadow-xl border border-slate-100 overflow-hidden">
+                    <div className="bg-orange-500 px-6 py-4 flex justify-between items-center">
+                      <h2 className="text-white font-bold text-lg flex items-center gap-2">
+                        <Plus size={20} /> New Production Record
+                      </h2>
+                      <div className="text-orange-100 text-sm">Step 1 of 1</div>
+                    </div>
+
+                    <form onSubmit={handleSubmit} className="p-8 space-y-8">
+                      
+                      {/* Section 1: Product Info */}
+                      <section>
+                        <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-4 border-b border-slate-100 pb-2">Product Information</h3>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                          <div>
+                            <label className="block text-sm font-medium text-slate-700 mb-1">Product Name</label>
+                            <input 
+                              required 
+                              type="text" 
+                              placeholder="e.g. Engine Block V8"
+                              className="w-full px-4 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-orange-500 focus:border-transparent outline-none transition-all"
+                              value={formData.productName}
+                              onChange={e => setFormData({...formData, productName: e.target.value})}
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-sm font-medium text-slate-700 mb-1">Batch Number <span className="text-slate-400 font-normal">(Optional)</span></label>
+                            <input 
+                              /* Optional as requested */
+                              type="text" 
+                              placeholder="e.g. B-2023-X99"
+                              className="w-full px-4 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-orange-500 focus:border-transparent outline-none transition-all"
+                              value={formData.batchNumber}
+                              onChange={e => setFormData({...formData, batchNumber: e.target.value})}
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-sm font-medium text-slate-700 mb-1">Machine</label>
+                            <select 
+                              className="w-full px-4 py-2 rounded-lg border border-slate-300 bg-white focus:ring-2 focus:ring-orange-500 outline-none"
+                              value={formData.machine}
+                              onChange={e => setFormData({...formData, machine: e.target.value})}
+                            >
+                              {machines.map(m => <option key={m} value={m}>{m}</option>)}
+                            </select>
+                          </div>
+                          <div>
+                            <label className="block text-sm font-medium text-slate-700 mb-1">Status</label>
+                            <div className="flex bg-slate-100 p-1 rounded-lg">
+                              {['Ongoing', 'Scrapped'].map(s => (
+                                <button
+                                  key={s}
+                                  type="button"
+                                  onClick={() => setFormData({...formData, status: s})}
+                                  className={`flex-1 py-1.5 text-sm font-medium rounded-md transition-all ${
+                                    formData.status === s 
+                                      ? (s === 'Ongoing' ? 'bg-white text-blue-600 shadow-sm' : 'bg-white text-red-600 shadow-sm')
+                                      : 'text-slate-500 hover:text-slate-700'
+                                  }`}
+                                >
+                                  {s}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        </div>
+                      </section>
+
+                      {/* Section 2: Cycle Time */}
+                      <section>
+                        <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-4 border-b border-slate-100 pb-2">Cycle Time (Seconds)</h3>
+                        <div className="grid grid-cols-3 gap-4">
+                          <div>
+                            <label className="block text-xs font-medium text-blue-600 mb-1">Load</label>
+                            <input 
+                              type="number" min="0" 
+                              className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none"
+                              value={formData.cycleLoad}
+                              onChange={e => setFormData({...formData, cycleLoad: e.target.value})}
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-xs font-medium text-orange-600 mb-1">Process</label>
+                            <input 
+                              type="number" min="0" 
+                              className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-orange-500 outline-none"
+                              value={formData.cycleProcess}
+                              onChange={e => setFormData({...formData, cycleProcess: e.target.value})}
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-xs font-medium text-slate-600 mb-1">Unload</label>
+                            <input 
+                              type="number" min="0" 
+                              className="w-full px-3 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-slate-500 outline-none"
+                              value={formData.cycleUnload}
+                              onChange={e => setFormData({...formData, cycleUnload: e.target.value})}
+                            />
+                          </div>
+                        </div>
+                        <div className="mt-2 text-right text-sm text-slate-500">
+                          Estimated Total: <span className="font-bold text-slate-900">{Number(formData.cycleLoad) + Number(formData.cycleProcess) + Number(formData.cycleUnload)}s</span>
+                        </div>
+                      </section>
+
+                      {/* Section 3: Maintenance & Logistics */}
+                      <section>
+                        <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-4 border-b border-slate-100 pb-2">Maintenance & Logistics</h3>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                          <div>
+                            <label className="block text-sm font-medium text-slate-700 mb-1">Operator</label>
+                            <select 
+                              className="w-full px-4 py-2 rounded-lg border border-slate-300 bg-white focus:ring-2 focus:ring-orange-500 outline-none"
+                              value={formData.operator}
+                              onChange={e => setFormData({...formData, operator: e.target.value})}
+                            >
+                              {operators.map(o => <option key={o} value={o}>{o}</option>)}
+                            </select>
+                          </div>
+                          <div>
+                            <label className="block text-sm font-medium text-slate-700 mb-1">Shift</label>
+                            <select 
+                              className="w-full px-4 py-2 rounded-lg border border-slate-300 bg-white focus:ring-2 focus:ring-orange-500 outline-none"
+                              value={formData.shift}
+                              onChange={e => setFormData({...formData, shift: e.target.value})}
+                            >
+                              {SHIFTS.map(s => <option key={s} value={s}>{s}</option>)}
+                            </select>
+                          </div>
+                          <div>
+                            <label className="block text-sm font-medium text-slate-700 mb-1">Last Maintenance</label>
+                            <input 
+                              type="date"
+                              className="w-full px-4 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-orange-500 outline-none"
+                              value={formData.maintDate}
+                              onChange={e => setFormData({...formData, maintDate: e.target.value})}
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-sm font-medium text-slate-700 mb-1">Notes</label>
+                            <input 
+                              type="text" 
+                              placeholder="Any maintenance issues?"
+                              className="w-full px-4 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-orange-500 outline-none"
+                              value={formData.maintNotes}
+                              onChange={e => setFormData({...formData, maintNotes: e.target.value})}
+                            />
+                          </div>
+                        </div>
+                      </section>
+
+                      <div className="pt-4 flex gap-4">
+                        <button 
+                          type="button" 
+                          onClick={() => setView('home')}
+                          className="flex-1 py-3 px-6 border border-slate-300 text-slate-600 font-semibold rounded-xl hover:bg-slate-50 transition-colors"
+                        >
+                          Cancel
+                        </button>
+                        <button 
+                          type="submit" 
+                          className="flex-1 py-3 px-6 bg-slate-900 text-white font-semibold rounded-xl hover:bg-slate-800 transition-colors shadow-lg flex justify-center items-center gap-2"
+                        >
+                          <Save size={18} /> Save Record
+                        </button>
+                      </div>
+                    </form>
+                  </div>
+                </div>
+              )}
+
+              {/* VIEW: SEARCH & RESULTS */}
+              {view === 'search' && (
+                <div className="animate-in slide-in-from-right-8 duration-500">
+                  {/* Search Header */}
+                  <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 mb-8 sticky top-20 z-40">
+                    <div className="flex flex-col md:flex-row gap-4 justify-between items-center">
+                      <div className="relative w-full md:w-2/3">
+                        <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={20} />
+                        <input 
+                          type="text"
+                          placeholder="Search products by name or batch number..."
+                          className="w-full pl-12 pr-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-orange-500 outline-none transition-all"
+                          value={searchTerm}
+                          onChange={(e) => setSearchTerm(e.target.value)}
+                          autoFocus
+                        />
+                      </div>
+                      <div className="flex gap-2 w-full md:w-auto">
+                        <button 
+                          onClick={() => setView('add')}
+                          className="flex-1 md:flex-none px-4 py-3 bg-orange-500 text-white rounded-xl hover:bg-orange-600 transition-colors font-medium flex items-center justify-center gap-2"
+                        >
+                          <Plus size={18} /> Add
+                        </button>
+                        <button 
+                          onClick={handleExport}
+                          className="flex-1 md:flex-none px-4 py-3 bg-slate-900 text-white rounded-xl hover:bg-slate-800 transition-colors font-medium flex items-center justify-center gap-2"
+                        >
+                          <Download size={18} /> CSV
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Results Grid */}
+                  {filteredRecords.length === 0 ? (
+                    <div className="text-center py-20 bg-white rounded-3xl border border-dashed border-slate-300">
+                      <Database className="mx-auto h-12 w-12 text-slate-300 mb-3" />
+                      <h3 className="text-lg font-medium text-slate-900">No records found</h3>
+                      <p className="text-slate-500">Try adjusting your search or add a new product.</p>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                      {filteredRecords.map((record) => (
+                        <div key={record.id} className="bg-white rounded-xl shadow-sm border border-slate-200 p-5 hover:shadow-md transition-shadow relative group">
+                          
+                          <div className="flex justify-between items-start mb-3">
+                            <div>
+                              <h3 className="font-bold text-slate-800 text-lg">{record.productName}</h3>
+                              <p className="text-xs text-slate-500 font-mono">#{record.batchNumber || 'No Batch'}</p>
+                            </div>
+                            <StatusBadge status={record.status} />
+                          </div>
+
+                          <div className="space-y-2 text-sm text-slate-600 mb-4">
+                            <div className="flex items-center gap-2">
+                              <Factory size={14} className="text-slate-400" /> 
+                              <span>{record.machine}</span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <Clock size={14} className="text-slate-400" /> 
+                              <span>{record.shift}</span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <Settings size={14} className="text-slate-400" /> 
+                              <span>Maint: {record.maintDate || 'N/A'}</span>
+                            </div>
+                          </div>
+
+                          {/* Cycle Time Viz */}
+                          <div className="bg-slate-50 p-3 rounded-lg mb-4">
+                              <CycleChart 
+                                load={record.cycleLoad} 
+                                process={record.cycleProcess} 
+                                unload={record.cycleUnload} 
+                              />
+                          </div>
+
+                          <div className="flex justify-between items-center border-t border-slate-100 pt-3 mt-2">
+                            <span className="text-xs text-slate-400">Op: {record.operator}</span>
+                            <button 
+                              onClick={() => handleDelete(record.id)}
+                              className="text-slate-400 hover:text-red-500 transition-colors p-1 rounded-md hover:bg-red-50"
+                              title="Delete Record"
+                            >
+                              <Trash2 size={16} />
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </main>
+
+            {/* Notification Toast */}
+            {notification && (
+              <div className={`fixed bottom-6 right-6 px-6 py-4 rounded-xl shadow-2xl flex items-center gap-3 animate-in slide-in-from-bottom-5 fade-in ${
+                notification.type === 'success' ? 'bg-slate-900 text-white' : 'bg-red-500 text-white'
+              }`}>
+                {notification.type === 'success' ? <CheckCircle size={20} className="text-orange-500" /> : <AlertTriangle size={20} />}
+                <span className="font-medium">{notification.msg}</span>
+              </div>
+            )}
+          </div>
+        );
+      };
+      
+      // Render the App component into the root element
+      const root = ReactDOM.createRoot(document.getElementById('root'));
+      root.render(React.createElement(App));
+    </script>
+</body>
+</html>
